@@ -1,0 +1,25 @@
+output:
+  event_frames:
+    rabbitmq:
+      enabled: true
+      amqp_url: "amqp://dc3:dc3@172.20.1.2:5672/dc3"
+      exchange: ""
+      exchange_type: direct
+      routing_key: "mes.event.gradeweight"
+      queue: "mes.event.gradeweight"
+      durable: true
+      persistent: true
+      heartbeat: 30
+      blocked_connection_timeout: 5.0
+      camera_id: "cam_XX_01"
+mes:
+  rabbitmq:
+    amqp_url: "amqp://dc3:dc3@172.20.1.2:5672/dc3"
+    exchange: ""
+    exchange_type: "direct"
+    routing_key: "mes.event.gradeweight"
+    queue: "mes.event.gradeweight"
+    durable: true
+    persistent: true
+    heartbeat: 30
+    blocked_connection_timeout: 5.0

@@ -1,0 +1,297 @@
+# ============================================================
+# EAF 称重显示 OCR 配置
+# ============================================================
+
+# 设备
+device:
+  name: "出钢工位out_moniter"
+
+
+# OCR模型
+ocr:
+  # OCR模型路径
+  rec_model_path: "D:/App/Minconda/envs/ocr/Lib/site-packages/rapidocr_onnxruntime/models/ch_PP-OCRv4_rec_infer.onnx"
+  # RapidOCR配置
+  use_det: false
+  use_cls: false
+  # 支持的图片格式
+  valid_extensions:
+    - ".jpg"
+    - ".jpeg"
+    - ".png"
+    - ".bmp"
+    - ".tif"
+    - ".tiff"
+  # 数值保留小数位
+  decimal_places: 2
+  # 最大数字位数
+  max_digits: 4
+  # YOLO 裁剪区域 OCR 检测侧边长度（越小越快，7段数码管建议 128）
+  det_limit_side_len: 128
+  # 是否进行Q->0、S->5等字符纠错
+  character_correction: true
+  # 是否删除中文及非法字符
+  remove_invalid_chars: true
+
+  min_weight: -10.0
+  max_weight: 30.0
+
+
+# 新增：历史大小配置
+history:
+  event_history_size: 500
+  error_history_size: 500
+
+
+# OCR字符纠错
+ocr_correction:
+  # 常见OCR错误字符
+  replace:
+    "Q": "0"
+    "q": "0"
+    "S": "5"
+    "s": "5"
+    "·": "."
+    "．": "."
+    ",": "."
+    "－": "-"
+    "—": "-"
+    "−": "-"
+  # 是否允许小数超过2位, 例如 1.128 是否暂时交给时序模块处理
+  allow_long_decimal: true
+
+
+# OCR数值范围
+value:
+  min: -10.0
+  max: 30.0
+
+
+# 时序判断
+temporal:
+  # 保存最近多少个OCR值
+  history_size: 20
+  # 判断趋势需要的连续点数
+  trend_points: 8
+  # 连续多少帧确认状态变化
+  stable_frames: 20
+  # 稳定状态允许的最大波动
+  stable_tolerance: 0.15
+  # 单帧最大允许跳变
+  max_jump: 3.0
+  # 是否启用OCR异常判断
+  abnormal_check: true
+
+
+temporal_context:
+  enabled: true                # 是否启用前后文判断
+  pending_max_frames: 3        # 异常值最多等待多少个有效OCR结果
+  before_points: 3             # 前文至少需要多少个有效值
+  after_points: 2              # 后文至少需要多少个有效值
+  tolerance: 0.30              # 前后文趋势允许的最大误差
+  max_deviation: 3.0           # 候选值距离前后文允许的最大范围
+
+
+# 业务规则
+rules:
+  # 1. 放钢包
+  ladle_placed:
+    enabled: true
+    target: 9.88
+    tolerance: 0.5
+    require_stable: true
+
+  # 2. 稳定钢水浇筑
+  pouring:
+    enabled: true
+    target: 16.55
+    tolerance: 1.0
+    require_stable: true
+
+  # 3. 拿走钢包
+  removed:
+    enabled: true
+    empty_threshold: 0.0
+    require_stable: true
+
+
+# JSON发送
+send:
+  enabled: true
+  # 是否允许相同事件重复发送
+  allow_duplicate: false
+  # 两次发送最小间隔
+  #  min_interval: 1.0  #  实际
+  min_interval: 0  #  测试
+  # JSON字段
+  fields:
+    device: "device"
+    weight: "weight"
+    time: "time"
+  # 时间格式
+  time_format: "%Y-%m-%d %H:%M:%S.%f"
+  # 时间保留到毫秒
+  time_digits: 3
+  # weight保留小数位
+  decimal_places: 2
+
+
+# 图像保存
+image_save:
+  # 普通OCR图像, 是否保存普通OCR结果图
+  enabled: false
+  # 普通图像保存目录
+  output_dir: "./result/ocr"
+  # 是否在图像上绘制OCR结果
+  draw_result: true
+  # 图像放大倍数
+  resize_scale: 5.0
+  # 事件图片最大边长（防止 resize_scale 放大成超大图导致写盘缓慢、内存占用过高）
+  max_save_side: 3840
+  # 事件图片 JPEG 质量（0-100，越小文件越小、写盘越快）
+  jpg_quality: 92
+  # 事件图片目录最多保留个数（超出删除最旧的，0=不清理；适合长时间不间断运行）
+  max_event_dirs: 0
+  # 事件图片保留天数（超过删除，0=不按天数清理）
+  event_retention_days: 0
+
+  # 业务事件图像, 三个业务事件是否保存图像
+  # LADLE_PLACED
+  # POURING
+  # REMOVED
+  event_enabled: true
+  # 事件图像保存目录
+  event_dir: "./result/events"
+  # 前后保存帧数
+  before_frames: 2
+  after_frames: 2
+  # 是否保存原图
+  save_original: false
+  # 是否保存OCR标注图
+  save_annotated: true
+
+# 调试输出
+debug:
+  enabled: false
+  # 是否打印每帧OCR结果
+  print_ocr: false
+  # 是否打印状态变化
+  print_state: false
+  # 是否打印OCR异常
+  print_error: false
+  # 是否打印发送JSON
+  print_send: false
+  # 是否打印事件图片保存
+  print_image_save: false
+
+# ============================================================
+# MES ??????? code/V4/mes_sender.py ???????
+# ============================================================
+
+output:
+  event_frames:
+    enabled: true
+    pre_frames: 2
+    post_frames: 2
+    jpeg_quality: 40
+    send_rabbitmq: true
+    include_image_b64: true
+    max_frames_per_event: 5
+    save_enabled: true
+    save_dir: outputs/if_event_frames
+    rabbitmq:
+      enabled: true
+      amqp_url: "amqp://mes:mes@172.20.1.1:5672/"
+      exchange: ""
+      exchange_type: direct
+      routing_key: "gradeWeightQueue"
+      queue: "gradeWeightQueue"
+      durable: true
+      persistent: true
+      heartbeat: 30
+      blocked_connection_timeout: 5.0
+      camera_id: "cam_XX_01"
+
+mes:
+  enabled: true
+  mode: rabbitmq
+  camera_id: "cam_XX_01"
+  endpoint: "http://127.0.0.1:8000/api/mes/events"
+  timeout_s: 2.0
+  retry_count: 1
+  retry_interval_s: 0.2
+  auth_token: ""
+  verify_ssl: true
+  headers: {}
+  rabbitmq:
+    amqp_url: "amqp://mes:mes@172.20.1.1:5672/"
+    exchange: ""
+    exchange_type: "direct"
+    routing_key: "gradeWeightQueue"
+    queue: "gradeWeightQueue"
+    durable: true
+    persistent: true
+    heartbeat: 30
+    blocked_connection_timeout: 5.0
+
+# ============================================================
+# ????code/V4/runtime_moniter_read.py ???
+# ============================================================
+
+runtime:
+  # ?????????? / RTSP?(rtsp://...) / ???(cam:0 ? 0)
+  # ?????? image_dir ??????
+  source: ""
+  # ????????source ??????
+  image_dir: "D:/Program/Yolo2OCR-EAF-Weighing-Display/datasets/ocr_images/putin"
+  # ?????????<=0 ??????
+  fps: 8.0
+  # ???????0 ??????
+  max_frames: 0
+  # ?????????????? image_save.event_enabled?
+  save_event_images: true
+  # ????????????? output.event_frames.enabled / send_rabbitmq?
+  send_event_frames: true
+  # ??????????
+  debug_print: true
+  # --show 展示窗口宽度上限（默认 1280，越小窗口越小、显示越流畅）
+  show_width: 1280
+  # FPS 统计窗口（秒）：每过该时长打印一次最近帧率并归零，0=不打印（长时间运行防累计失真）
+  fps_report_interval: 60
+
+# ============================================================
+# 自适应检测（code/V8/runtime_moniter_read.py 使用）
+# 长时间不间断运行时：显示屏数值不变按低帧率巡检，数值变化切换全功率检测
+# ============================================================
+adaptive:
+  # 是否启用自适应检测（--adaptive-off 可临时关闭）
+  enabled: true
+  # 数值稳定时的巡检帧率（帧/秒）
+  idle_fps: 1.0
+  # 数值变化后的检测帧率（0=不限制，全功率逐帧检测）
+  full_fps: 0
+  # 相邻两次数值差值 >= 该值视为"变化"，触发全功率
+  change_threshold: 0.05
+  # 数值连续稳定多少帧后回到巡检模式 25帧一秒，500=20秒 1500=60秒 3000=120秒 6000=240秒
+  stable_frames: 500
+
+# ============================================================
+# YOLO 目标检测（code/V5/to_yolo.py 使用）
+# ============================================================
+
+yolo:
+  enabled: true
+  # 检测模型：datasets/moniter.yaml 训练产物（hide / moniter 两类）
+  model_path: "datasets/runs/detect/train-4/weights/best.pt"
+  imgsz: 640
+  conf: 0.25
+  iou: 0.45
+  device: ""            # 留空自动选择，可填 "cpu" 或 "0"
+  max_det: 10
+  # 需要裁剪给 OCR 的目标类别
+  target_classes: ["moniter"]
+  # 裁剪框向外扩的像素
+  crop_padding: 6
+
+
+
