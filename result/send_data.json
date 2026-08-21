@@ -1,0 +1,42 @@
+{
+  "type": "event_frames",
+  "event": "LADLE_PLACED",
+  "device": "出钢工位out_moniter",
+  "weight": 9.84,
+  "frame_idx": 2096,
+  "time": "2026-08-20 11:32:06.537",
+  "frame_count": 5,
+  "frames": [
+    {
+      "index": 0,
+      "local_time_iso": "2026-08-20T11:32:06+08:00",
+      "file": "0000_event_f002092.jpg",
+      "image_jpeg_b64": "base64图像"
+    },
+    {
+      "index": 1,
+      "local_time_iso": "2026-08-20T11:32:06+08:00",
+      "file": "0001_event_f002093.jpg",
+      "image_jpeg_b64": "base64图像"
+    },
+    {
+      "index": 2,
+      "local_time_iso": "2026-08-20T11:32:06+08:00",
+      "file": "0002_event_f002094.jpg",
+      "image_jpeg_b64": "base64图像"
+    },
+    {
+      "index": 3,
+      "local_time_iso": "2026-08-20T11:32:06+08:00",
+      "file": "0003_event_f002095.jpg",
+      "image_jpeg_b64": "base64图像"
+    },
+    {
+      "index": 4,
+      "local_time_iso": "2026-08-20T11:32:06+08:00",
+      "file": "0004_event_f002096.jpg",
+      "image_jpeg_b64": "base64图像"
+    }
+  ],
+  "camera_id": "cam_XX_01"
+}
